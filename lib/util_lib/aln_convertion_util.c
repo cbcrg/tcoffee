@@ -3371,7 +3371,7 @@ Alignment *seq2aln (Sequence *S, Alignment *A,int rm_gap)
 
 	
 	A=realloc_alignment2(A, S->nseq, S->max_len+1);
-	for ( a=0; a< S->nseq; a++)sprintf ( A->file[a], "%s", S->file[a]);
+	for ( a=0; a< S->nseq; a++)A->file[a]=csprintf ( A->file[a], "%s", S->file[a]);
 	A->nseq=S->nseq;
 	A->max_len=S->max_len;
 	A->min_len=S->min_len;
@@ -6621,7 +6621,7 @@ Sequence * seq2template_seq ( Sequence *S, char *template_list, Fname *F)
 	      else if (  (p=strstr (T->seq_comment[a], " _E_ ")) && !(S->T[i])->E &&( (S->T[i])->E=fill_E_template (a,S->name[i],p,S)))ntemp++;
 	      else if (  (p=strstr (T->seq_comment[a], " _U_ ")) && !(S->T[i])->U &&( (S->T[i])->E=fill_U_template (S->name[i],p,S)))ntemp++;
 
-	      if (T!=S)strcat (S->seq_comment[i], T->seq_comment[a]);
+	      if (T!=S)S->seq_comment[i]=vcat (S->seq_comment[i], T->seq_comment[a]);
 
 	    }
 	}
@@ -6917,6 +6917,8 @@ struct X_template *fill_X_template ( char *name, char *p, char *token)
   char *k;
 
   X=(X_template*)vcalloc (1, sizeof (X_template));
+  X->template_file=(char*)vcalloc (FILENAMELEN+1, sizeof (char));
+  X->template_name=(char*)vcalloc (MAX (FILENAMELEN, strlen (p))+1, sizeof (char));
   sprintf ( X->seq_name, "%s", name);
   if ( (k=strstr (p, token)))sscanf (k+strlen(token), "%s",X->template_name);
   else sprintf (X->template_name, "%s", p);
@@ -6967,6 +6969,8 @@ struct X_template* free_X_template ( struct X_template *X)
       vfree (X->VG);
     }
 
+  vfree (X->template_file);
+  vfree (X->template_name);
   vfree (X);
   return NULL;
 }
@@ -7040,7 +7044,7 @@ struct X_template *fill_F_template ( char *name,char *p, Sequence *S)
     }
   else if ( check_file_exists (F->template_name))
     {
-      sprintf ( F->template_file, "%s", F->template_name);
+      F->template_file=csprintf ( F->template_file, "%s", F->template_name);
     }
 
   return F;
@@ -7082,8 +7086,8 @@ struct X_template *fill_P_template ( char *name,char *p, Sequence *S)
   //We now have a valid PDB file 
   P=fill_X_template (name,p, "_P_");
   sprintf (P->template_format , "pdb");
-  sprintf (P->template_file, "%s",template_file);
-  sprintf (P->template_name, "%s",name);
+  P->template_file=csprintf (P->template_file, "%s",template_file);
+  P->template_name=csprintf (P->template_name, "%s",name);
 
  
   //vfree(template_file);!!!! Do Not free template file: it is allocated as a temporary file
@@ -7160,11 +7164,11 @@ struct X_template *fill_P_template_new ( char *name,char *p, Sequence *S)
   else if ( check_file_exists (P->template_name))
     {
       
-      sprintf ( P->template_file, "%s", P->template_name);
+      P->template_file=csprintf ( P->template_file, "%s", P->template_name);
       buf=path2filename (P->template_name);
       if (P->template_name!=buf)
 	{
-	  sprintf ( P->template_name, "%s",buf );
+	  P->template_name=csprintf ( P->template_name, "%s",buf );
 	  vfree (buf);
 	}
     }
@@ -7176,7 +7180,7 @@ struct X_template *fill_P_template_new ( char *name,char *p, Sequence *S)
 
        if (st)
 	 {
-	   if (st!=P->template_file)sprintf ( P->template_file, "%s", st);
+	   if (st!=P->template_file)P->template_file=csprintf ( P->template_file, "%s", st);
 	 }
      }
   
@@ -7186,7 +7190,7 @@ struct X_template *fill_P_template_new ( char *name,char *p, Sequence *S)
   if ( buf!=P->template_file)
   {
 
-    sprintf ( P->template_file, "%s",buf);
+    P->template_file=csprintf ( P->template_file, "%s",buf);
 
   }
 
@@ -7305,7 +7309,7 @@ struct X_template *fill_S_template ( char *name,char *p, Sequence *Seq)
 {
   struct X_template *S;
   S=fill_X_template ( name, p, "_S_");
-  if ( strm (name, p))sprintf ( S->template_file, "%s",output_fasta_seqX (NULL,"w",Seq,NULL, seq_name2index (name, Seq)));
+  if ( strm (name, p))S->template_file=csprintf ( S->template_file, "%s",output_fasta_seqX (NULL,"w",Seq,NULL, seq_name2index (name, Seq)));
   (S->VS)->S=get_fasta_sequence (S->template_file, NULL);
   return S;
 }
@@ -7323,7 +7327,7 @@ struct X_template *fill_R_template ( char *name,char *p, Sequence *S)
     {
       static char *buf;
       buf=csprintf (buf, "%s/%s", get_cache_dir(),R->template_name);
-      sprintf (R->template_name, "%s", buf);
+      R->template_name=csprintf (R->template_name, "%s", buf);
     }
 
   if (!is_aln(R->template_name) && !is_seq (R->template_name))
@@ -7342,7 +7346,7 @@ struct X_template *fill_R_template ( char *name,char *p, Sequence *S)
       (R->VR)->A=main_read_aln (R->template_name, NULL);
 
       if ( !S)
-	sprintf ( R->template_file, "%s", R->template_name);
+	R->template_file=csprintf ( R->template_file, "%s", R->template_name);
       else
 	{
 	  s=name_is_in_list(name, S->name, S->nseq, 100);
@@ -7359,11 +7363,11 @@ struct X_template *fill_R_template ( char *name,char *p, Sequence *S)
 	      
 	      (R->VR)->A=trim_aln_with_seq (A1, (R->VR)->A);
 	      
-	      sprintf ( R->template_file, "%s", vtmpnam (NULL));
+	      R->template_file=csprintf ( R->template_file, "%s", vtmpnam (NULL));
 	      output_clustal_aln (R->template_file, (R->VR)->A);
 	    }
 	  else
-	    sprintf ( R->template_file, "%s", R->template_name);
+	    R->template_file=csprintf ( R->template_file, "%s", R->template_name);
 	}
       (R->VR)->A=aln2profile ((R->VR)->A);
 
@@ -7392,7 +7396,7 @@ struct X_template *fill_T_template ( char *name,char *p, Sequence *S)
     {
 
       (T->VT)->S=main_read_seq(T->template_name);
-      sprintf ( T->template_file, "%s", T->template_name);
+      T->template_file=csprintf ( T->template_file, "%s", T->template_name);
     }
   return T;
 }
@@ -7414,7 +7418,7 @@ struct X_template *fill_U_template ( char *name,char *p, Sequence *S)
   else
     {
       //(U->VU)->list=file2string(U->template_name);
-      sprintf ( U->template_file, "%s", U->template_name);
+      U->template_file=csprintf ( U->template_file, "%s", U->template_name);
     }
   return U;
 }
@@ -7430,9 +7434,9 @@ struct X_template *fill_E_template ( int sindex,char *name,char *p, Sequence *S)
   E=fill_X_template ( name, p, "_E_");
   sprintf (E->template_format , "fasta_seq");
 
-  sprintf (E->template_file, "%s%s%s",(tdir)?tdir:"",(tdir)?"/":"",p);
+  E->template_file=csprintf (E->template_file, "%s%s%s",(tdir)?tdir:"",(tdir)?"/":"",p);
   if (!is_aln(E->template_file) && !is_seq (E->template_file))
-    sprintf (E->template_file, "%s%s%s._E_",(tdir)?tdir:"",(tdir)?"/":"",p);
+    E->template_file=csprintf (E->template_file, "%s%s%s._E_",(tdir)?tdir:"",(tdir)?"/":"",p);
   
     
   
@@ -7463,7 +7467,7 @@ struct X_template *fill_G_template ( char *name,char *p, Sequence *S)
   sprintf (G->template_format , "fasta_seq");
 
   /*1: Get the sequence from another file if needed*/
-  if ( strm (name, p))sprintf ( G->template_file, "%s",output_fasta_seqX (NULL,"w",S,NULL, seq_name2index (name, S)));
+  if ( strm (name, p))G->template_file=csprintf ( G->template_file, "%s",output_fasta_seqX (NULL,"w",S,NULL, seq_name2index (name, S)));
   else if ( strstr (p, "SEQFILE_"))
     {
       Sequence *ST;
@@ -7475,12 +7479,12 @@ struct X_template *fill_G_template ( char *name,char *p, Sequence *S)
       i2=seq_name2index (name, ST);
       if ( i2!=-1)
 	{
-	  sprintf ( G->template_file, "%s",output_fasta_seqX (NULL,"w",ST,NULL, i2));
-	  sprintf ( G->template_name, "%s", name);
+	  G->template_file=csprintf ( G->template_file, "%s",output_fasta_seqX (NULL,"w",ST,NULL, i2));
+	  G->template_name=csprintf ( G->template_name, "%s", name);
 	}
       free_sequence (ST, -1);
     }
-  else sprintf (G->template_file, "%s", G->template_name);
+  else G->template_file=csprintf (G->template_file, "%s", G->template_name);
 
 
   /*2: Put the template in VG->S*/

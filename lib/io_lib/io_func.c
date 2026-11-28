@@ -279,7 +279,7 @@ int ** read_matrice (char *mat_name_in)
         FILE *fp;
 	int **matrice;
 	int **matrix2;
-	char mat_name[200];
+	char mat_name[MAX (200, strlen (mat_name_in)+1)];
 	int *vector=NULL;
 	
 	AA=(char*)vcalloc (256, sizeof (char));

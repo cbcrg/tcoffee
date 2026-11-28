@@ -68,7 +68,7 @@ struct Sequence
   int contains_gap;   		/**< Set to 1 if gaps should be kept */
   char *type;         		/**< PROTEIN, DNA, RNA */
   Weights *W;         		/**< Associated ::Weight object */
-  char template_file[FILENAMELEN+1];
+  char *template_file;
   struct Template **T;		/**< \c T[\c nseq ] Pointer to ::Template for each sequence */
   char *blastdb;
   struct Sequence *blastdbS;
@@ -119,8 +119,8 @@ struct X_template
   char seq_name[FILENAMELEN+1];
   char template_type[FILENAMELEN+1];
   char template_format[100];
-  char template_name[FILENAMELEN+1];
-  char template_file[FILENAMELEN+1];
+  char *template_name;
+  char *template_file;
 
   struct P_template *VP;
   struct F_template *VF;

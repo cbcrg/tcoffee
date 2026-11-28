@@ -1358,7 +1358,7 @@ Sequence  * main_read_seq ( char *name)
 	    S=cw_read_sequences (name);
 	  }
 
-       for ( a=0; a<S->nseq; a++)sprintf ( S->file[a], "%s", name);
+       for ( a=0; a<S->nseq; a++)S->file[a]=csprintf ( S->file[a], "%s", name);
        vfree(format);
        ungap_seq(S);
        S=clean_sequence ( S);
@@ -1851,7 +1851,7 @@ Alignment * main_read_aln ( char *name, Alignment *A)
        if (!A->S)A->S=ungap_seq(aln2seq(A));
        A=fix_aln_seq(A, A->S);
        compress_aln (A);
-       for ( a=0; a< A->nseq; a++) sprintf ( A->file[a], "%s", name);
+       for ( a=0; a< A->nseq; a++) A->file[a]=csprintf ( A->file[a], "%s", name);
        A=clean_aln (A);
        return A;
        }
@@ -1978,12 +1978,12 @@ char **identify_list_format ( char **list, int n)
 	   for ( a=0; a< n; a++)
 	       {
 
-		 sprintf (name, "%s", list[a]);
+		 name=csprintf (name, "%s", list[a]);
 		 string=list[a];
 		 if ((mode=identify_format ( &string))!='?')
 		   {
-		       sprintf ( name, "%s", string);
-		       sprintf ( list[a], "%c%s", mode,name);
+		       name=csprintf ( name, "%s", string);
+		       list[a]=csprintf ( list[a], "%c%s", mode,name);
 		   }
 	       else
 	           {
@@ -2138,9 +2138,9 @@ char*  get_pdb_id ( char *file)
   /*reads the structure id in the header*/
   /*returns the pdb_id*/
   char *tmp_name;
-  char command[10000];
-  char cached [1000];
-  char fname[1000];
+  char *command=NULL;
+  char *cached=NULL;
+  char *fname=NULL;
   FILE *fp;
   char *id;
   char buf[1000];
@@ -2148,14 +2148,17 @@ char*  get_pdb_id ( char *file)
 
   tmp_name=vtmpnam(NULL);
 
-  sprintf ( cached, "%s/%s", get_cache_dir(),file);
-  if ( check_file_exists(cached))sprintf ( fname, "%s", cached);
-  else sprintf ( fname, "%s", file);
+  cached=csprintf ( cached, "%s/%s", get_cache_dir(),file);
+  if ( check_file_exists(cached))fname=csprintf ( fname, "%s", cached);
+  else fname=csprintf ( fname, "%s", file);
 
-  sprintf ( command, "extract_from_pdb -get_pdb_id %s > %s",fname, tmp_name);
+  command=csprintf ( command, "extract_from_pdb -get_pdb_id %s > %s",fname, tmp_name);
 
   if ( getenv4debug ("DEBUG_EXTRACT_FROM_PDB"))fprintf ( stderr, "\n[DEBUG_EXTRACT_FROM_PDB:get_pdb_id] %s\n", command);
   my_system ( command);
+  vfree (command);
+  vfree (cached);
+  vfree (fname);
 
   buf[0]='\0';
   fp=vfopen (tmp_name, "r");
@@ -2755,22 +2758,21 @@ int is_lib_list ( char *name)
 }
 int is_method ( char *file)
     {
-	char new_file[200];
+	char *new_file=NULL;
+	char *method_file;
+	int r=0;
 
 
-	sprintf ( new_file, "%s", file);
-	if ( (token_is_in_file(new_file, "TC_METHOD_FORMAT_01"))){return 1;}
-	if ( is_in_pre_set_method_list(new_file))
+	new_file=csprintf (new_file, "%s", file);
+	if ( (token_is_in_file(new_file, "TC_METHOD_FORMAT_01")))r=1;
+	else if ( (method_file=method_name2method_file (new_file)))
 	    {
 
-		vremove ( new_file);
-		return 1;
+		vremove ( method_file);
+		r=1;
 	    }
-	else
-	  {
-
-	    return 0;
-	  }
+	vfree (new_file);
+	return r;
     }
 
 /*******************************************************************************************/
@@ -4860,7 +4862,7 @@ Sequence* get_pdb_sequence_from_field   (char *fname, char *field)
 
 	command=(char*)vcalloc ( LONG_STRING, sizeof (char));
 	tp_name=vtmpnam (NULL);
-	sprintf ( command, "extract_from_pdb -seq_field %s -chain FIRST -infile \'%s\' -mode fasta > %s", field, check_file_exists(fname), tp_name);
+	command=csprintf ( command, "extract_from_pdb -seq_field %s -chain FIRST -infile \'%s\' -mode fasta > %s", field, check_file_exists(fname), tp_name);
 // 	printf("CO: %s\n", command);
 // 	char *x = vcalloc ( LONG_STRING, sizeof (char));
 // 	sprintf(x, "cp %s ~/Desktop/erg.txt", tp_name);
@@ -4875,7 +4877,7 @@ Sequence* get_pdb_sequence_from_field   (char *fname, char *field)
 	if ( (pdbid=get_pdb_id (fname))){sprintf ( S->name[0], "%s",pdbid);vfree (pdbid);}
 	S->nseq=1;
 
-	sprintf ( S->file[0], "%s", fname);
+	S->file[0]=csprintf ( S->file[0], "%s", fname);
 	S->max_len=S->min_len=S->len[0];
 	if ( S->len[0]==0)
 	{

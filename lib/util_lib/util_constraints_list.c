@@ -593,6 +593,7 @@ Job_TC* method2job_list ( char *method_name,Sequence *S, char *weight, char *lib
 {
   int preset_method;
   static char *fname, *bufS, *bufA;
+  char *method_file;
   char *in,*out;
   TC_method *method;
   char aln_mode[100];
@@ -619,7 +620,7 @@ Job_TC* method2job_list ( char *method_name,Sequence *S, char *weight, char *lib
   /*Make sure that fname is a method*/
 
  
-  sprintf(fname, "%s", method_name);
+  fname=csprintf(fname, "%s", method_name);
 
   if ( fname[0]=='A' || fname[0]=='L')
     {
@@ -631,32 +632,34 @@ Job_TC* method2job_list ( char *method_name,Sequence *S, char *weight, char *lib
 
       return print_lib_job(NULL,"param->out=%s param->TCM=%p",fname+1, method);
     }
-  else if ( fname[0]=='M' && is_in_pre_set_method_list (fname+1))
+  else if ( fname[0]=='M' && (method_file=method_name2method_file (fname+1)))
     {
       
       preset_method=1;
-      fname++;
+      fname=csprintf (fname, "%s", method_file);
     }
-  else if ( is_in_pre_set_method_list (fname))
+  else if ( (method_file=method_name2method_file (fname)))
     {
       
       preset_method=1;
+      fname=csprintf (fname, "%s", method_file);
     }
   else
     {
-      char buf[1000];
+      char *buf=NULL;
       
       if ( check_file_exists ( fname));
       else if (fname[0]=='M' && check_file_exists(fname+1));
       else
 	{
-	  sprintf ( buf, "%s/%s", get_methods_4_tcoffee(), fname);
-	  if( check_file_exists(buf)){sprintf ( fname, "%s", buf);}
+	  buf=csprintf ( buf, "%s/%s", get_methods_4_tcoffee(), fname);
+	  if( check_file_exists(buf)){fname=csprintf ( fname, "%s", buf);}
 	  else
 	    {
 	      myexit (fprintf_error ( stderr, "%s is not a valid method", fname));
 	    }
 	}
+      vfree (buf);
     }
 
   
@@ -1254,14 +1257,14 @@ int TC_method2method_file( struct TC_method*m,char *fname )
 char *make_aln_command(TC_method *m, char *seq, char *aln)
 {
 	char *command;
-	char buf[1000];
+	char *buf=NULL;
 
 	//      sprintf ( buf, "%s %s %s%s %s%s %s", m->executable, m->param1, m->in_flag, seq,m->param2, m->out_flag,aln, m->param);
 
-	sprintf ( buf, "%s %s %s%s %s %s%s %s", m->executable, m->param1, m->in_flag, seq,m->param2, m->out_flag,aln, m->param);
+	buf=csprintf ( buf, "%s %s %s%s %s %s%s %s", m->executable, m->param1, m->in_flag, seq,m->param2, m->out_flag,aln, m->param);
 	command=(char*)vcalloc ( strlen (buf)+100, sizeof (char));
 	sprintf ( command, "%s", buf);
-	
+	vfree (buf);
 
 	command=substitute (command, "&bnsp", " ");
 	command=substitute (command, "no_name", "");
