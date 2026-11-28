@@ -624,6 +624,7 @@ Sequence * declare_sequence ( int min, int max, int nseq)
     LS->nseq=nseq;
     LS->max_nseq=nseq;
     LS->type=(char*)vcalloc(30, sizeof (char));
+    LS->template_file=(char*)vcalloc (FILENAMELEN+1, sizeof (char));
     LS->T=(Template**)declare_arrayN(2, sizeof (Template), nseq, 1);
 
 
@@ -685,7 +686,7 @@ Sequence * duplicate_sequence (Sequence *S )
 	    LS->T[a][0]=S->T[a][0];
 	  }
 	sprintf (LS->type,"%s", S->type);
-	sprintf (LS->template_file,"%s", S->template_file);
+	LS->template_file=csprintf (LS->template_file,"%s", S->template_file);
 	if (S->W)LS->W=duplicate_weights (S->W);
 	
 	LS->max_len=S->max_len;
@@ -765,7 +766,7 @@ Sequence * duplicate_sequence_old (Sequence *S )
 	if (S->W)LS->W=duplicate_weights (S->W);
 	LS->blastdb=S->blastdb;
 	sprintf ( LS->type, "%s", S->type);
-	sprintf ( LS->template_file, "%s", S->template_file);
+	LS->template_file=csprintf ( LS->template_file, "%s", S->template_file);
 	LS->max_nseq=S->nseq;
 	LS->blastdbS=S->blastdbS;
 	LS->MasterS=S->MasterS;
@@ -790,6 +791,7 @@ void free_sequence ( Sequence *LS, int nseq)
 
 	free_arrayN((void*)LS->T, 2);
 	vfree (LS->type);
+	vfree (LS->template_file);
 	vfree (LS->len);
 	free_weights (LS->W);
 	//Don't free LS->blastdb;

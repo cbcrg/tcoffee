@@ -2939,7 +2939,7 @@ Fname* parse_fname ( char *array)
 
 	 if (!array) return NULL;
 	 
-	 F=declare_fname( sizeof(array) );
+	 F=declare_fname( strlen(array) );
 
 	 sprintf ( F->full, "%s", array);
 	 sprintf ( F->path, "%s", array);
@@ -3407,7 +3407,7 @@ char** merge_list ( char **argv, int *argc)
        int a, b;
        int n_in;
        char **out;
-       char current [STRING];
+       char *current=NULL;
 
        out=declare_char (argc[0], STRING);
        n_in=argc[0];
@@ -3416,7 +3416,7 @@ char** merge_list ( char **argv, int *argc)
        a=0;
        while (a< n_in && !is_parameter ( argv[a]))
 	 {
-	   sprintf (out[argc[0]++], "%s",  argv[a]);
+	   out[argc[0]]=csprintf (out[argc[0]], "%s",  argv[a]);argc[0]++;
 	   argv[a][0]='\0';
 	   a++;
 	 }
@@ -3426,8 +3426,8 @@ char** merge_list ( char **argv, int *argc)
 	 {
 	   if ( is_parameter (argv[a]))
 	     {
-	       sprintf ( out[argc[0]++], "%s", argv[a]);
-	       sprintf ( current, "%s", argv[a]);
+	       out[argc[0]]=csprintf ( out[argc[0]], "%s", argv[a]);argc[0]++;
+	       current=csprintf ( current, "%s", argv[a]);
 
 	       for ( b=0; b< n_in;)
 		 {
@@ -3439,7 +3439,7 @@ char** merge_list ( char **argv, int *argc)
 			    {
 			      if (argv[b][0])
 			       {
-				 sprintf ( out[argc[0]++], "%s", argv[b]);
+				 out[argc[0]]=csprintf ( out[argc[0]], "%s", argv[b]);argc[0]++;
 				 argv[b][0]='\0';
 			       }
 			     b++;
@@ -3454,6 +3454,7 @@ char** merge_list ( char **argv, int *argc)
 	     }
 	 }
 
+       vfree (current);
        free_char (argv, -1);
        return out;
        }
@@ -4885,7 +4886,7 @@ int safe_system (const char * com_in)
 
     int failure_handling;
     char *p;
-    char command[1000];
+    char *command=NULL;
     static char *com;
 
     if (getenv4debug ("DEBUG_SYSTEM")){fprintf ( stderr, "DEBUG_SYSTEM::safe_system::%s\n",com_in);}
@@ -4939,9 +4940,11 @@ int safe_system (const char * com_in)
       }
 
 
-    sprintf ( command, " -SHELL- %s (tc)", com_in);
+    command=csprintf (command, " -SHELL- %s (tc)", com_in);
 
-    if ((pid = vvfork (command)) < 0)
+    pid = vvfork (command);
+    vfree (command);
+    if (pid < 0)
         return (-1);
 
     if (pid == 0)
@@ -5371,7 +5374,6 @@ int check_dir_getenv ( char *string);
 char *get_home_4_tcoffee ()
 {
   static char *home_4_tcoffee;
-  static char home[1000];
 
 
   if ( !home_4_tcoffee)
@@ -5380,20 +5382,19 @@ char *get_home_4_tcoffee ()
   if ( home_4_tcoffee[0])return home_4_tcoffee;
   else if ( check_dir_getenv ("HOME_4_TCOFFEE"))
     {
-      sprintf (home_4_tcoffee, "%s/", getenv ("HOME_4_TCOFFEE"));
+      home_4_tcoffee=csprintf (home_4_tcoffee, "%s/", getenv ("HOME_4_TCOFFEE"));
     }
   else if ( check_dir_getenv ("HOME"))
     {
-      sprintf (home_4_tcoffee, "%s/", getenv ("HOME"));
-      sprintf (home, "%s/", home_4_tcoffee);
+      home_4_tcoffee=csprintf (home_4_tcoffee, "%s/", getenv ("HOME"));
     }
   else if ( check_dir_getenv ("TMP"))
     {
-      sprintf (home_4_tcoffee, "%s/", getenv ("TMP"));
+      home_4_tcoffee=csprintf (home_4_tcoffee, "%s/", getenv ("TMP"));
     }
   else if (check_dir_getenv ("TEMP"))
     {
-      sprintf (home_4_tcoffee, "%s/", getenv ("TEMP"));
+      home_4_tcoffee=csprintf (home_4_tcoffee, "%s/", getenv ("TEMP"));
     }
   else
     {
@@ -5405,14 +5406,14 @@ char *get_home_4_tcoffee ()
 }
 char *get_dir_4_tcoffee()
 {
-  static char dir_4_tcoffee[1000];
+  static char *dir_4_tcoffee;
 
-  if (dir_4_tcoffee[0])return dir_4_tcoffee;
+  if (dir_4_tcoffee && dir_4_tcoffee[0])return dir_4_tcoffee;
   else
     {
-      if ( getenv ("UNIQUE_DIR_4_TCOFFEE"))sprintf (dir_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
-      else if ( getenv ("DIR_4_TCOFFEE"))sprintf (dir_4_tcoffee, "%s/", getenv("DIR_4_TCOFFEE"));
-      else sprintf ( dir_4_tcoffee, "%s/.t_coffee/",get_home_4_tcoffee());
+      if ( getenv ("UNIQUE_DIR_4_TCOFFEE"))dir_4_tcoffee=csprintf (dir_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
+      else if ( getenv ("DIR_4_TCOFFEE"))dir_4_tcoffee=csprintf (dir_4_tcoffee, "%s/", getenv("DIR_4_TCOFFEE"));
+      else dir_4_tcoffee=csprintf ( dir_4_tcoffee, "%s/.t_coffee/",get_home_4_tcoffee());
       my_mkdir (dir_4_tcoffee);
     }
   return dir_4_tcoffee;
@@ -5473,15 +5474,15 @@ char *get_tmp_4_tcoffee ()
       if (getenv ("UNIQUE_DIR_4_TCOFFEE"))
 	  {
 		  printf("UNIQUE_DIR_4_TCOFFEE\n");
-		  sprintf (tmp_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
+		  tmp_4_tcoffee=csprintf (tmp_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
 	  }
-      if (v && strm (v, "TMP"))sprintf (tmp_4_tcoffee, "%s/", getenv("TMP"));
-      else if (v && strm (v, "LOCAL"))sprintf (tmp_4_tcoffee, "%s/", getcwd(NULL,0));
-      else if (v && strm (v, "."))sprintf (tmp_4_tcoffee, "%s/", getcwd(NULL,0));
-      else if (v)sprintf (tmp_4_tcoffee, "%s", v);
+      if (v && strm (v, "TMP"))tmp_4_tcoffee=csprintf (tmp_4_tcoffee, "%s/", getenv("TMP"));
+      else if (v && strm (v, "LOCAL"))tmp_4_tcoffee=csprintf (tmp_4_tcoffee, "%s/", getcwd(NULL,0));
+      else if (v && strm (v, "."))tmp_4_tcoffee=csprintf (tmp_4_tcoffee, "%s/", getcwd(NULL,0));
+      else if (v)tmp_4_tcoffee=csprintf (tmp_4_tcoffee, "%s", v);
       else if (isdir("/var/tmp"))sprintf (tmp_4_tcoffee, "/var/tmp/");
-      else if (isdir(get_dir_4_tcoffee ()))sprintf (tmp_4_tcoffee, "%s", get_dir_4_tcoffee());
-      else sprintf (tmp_4_tcoffee, "%s/", getcwd(NULL,0));
+      else if (isdir(get_dir_4_tcoffee ()))tmp_4_tcoffee=csprintf (tmp_4_tcoffee, "%s", get_dir_4_tcoffee());
+      else tmp_4_tcoffee=csprintf (tmp_4_tcoffee, "%s/", getcwd(NULL,0));
 
       //now that rough location is decided, create the subdir structure
 
@@ -5504,13 +5505,13 @@ char *get_tmp_4_tcoffee ()
 char *get_cache_4_tcoffee ()
 {
 
-  static char cache_4_tcoffee [1000];
-  if ( cache_4_tcoffee[0])return cache_4_tcoffee;
+  static char *cache_4_tcoffee;
+  if ( cache_4_tcoffee && cache_4_tcoffee[0])return cache_4_tcoffee;
   else
     {
-      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))sprintf (cache_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
-      else if ( getenv ("CACHE_4_TCOFFEE"))sprintf (cache_4_tcoffee, "%s/", getenv("CACHE_4_TCOFFEE"));
-      else sprintf ( cache_4_tcoffee, "%s/cache/", get_dir_4_tcoffee());
+      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))cache_4_tcoffee=csprintf (cache_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
+      else if ( getenv ("CACHE_4_TCOFFEE"))cache_4_tcoffee=csprintf (cache_4_tcoffee, "%s/", getenv("CACHE_4_TCOFFEE"));
+      else cache_4_tcoffee=csprintf ( cache_4_tcoffee, "%s/cache/", get_dir_4_tcoffee());
 
       my_mkdir(cache_4_tcoffee); /*Do not use mkdir: not yet initialized*/
     }
@@ -5519,26 +5520,26 @@ char *get_cache_4_tcoffee ()
 
 char *get_mcoffee_4_tcoffee ()
 {
-  static char mcoffee_4_tcoffee [1000];
-  if ( mcoffee_4_tcoffee[0])return mcoffee_4_tcoffee;
+  static char *mcoffee_4_tcoffee;
+  if ( mcoffee_4_tcoffee && mcoffee_4_tcoffee[0])return mcoffee_4_tcoffee;
   else
     {
-      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))sprintf (mcoffee_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
-      else if ( getenv ("MCOFFEE_4_TCOFFEE"))sprintf (mcoffee_4_tcoffee, "%s/", getenv("MCOFFEE_4_TCOFFEE"));
-      else sprintf ( mcoffee_4_tcoffee, "%s/mcoffee/", get_dir_4_tcoffee());
+      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))mcoffee_4_tcoffee=csprintf (mcoffee_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
+      else if ( getenv ("MCOFFEE_4_TCOFFEE"))mcoffee_4_tcoffee=csprintf (mcoffee_4_tcoffee, "%s/", getenv("MCOFFEE_4_TCOFFEE"));
+      else mcoffee_4_tcoffee=csprintf ( mcoffee_4_tcoffee, "%s/mcoffee/", get_dir_4_tcoffee());
       my_mkdir (mcoffee_4_tcoffee);
     }
   return mcoffee_4_tcoffee;
 }
 char *get_methods_4_tcoffee ()
 {
-  static char methods_4_tcoffee [1000];
-  if ( methods_4_tcoffee[0])return methods_4_tcoffee;
+  static char *methods_4_tcoffee;
+  if ( methods_4_tcoffee && methods_4_tcoffee[0])return methods_4_tcoffee;
   else
     {
-      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))sprintf (methods_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
-      else if ( getenv ("METHODS_4_TCOFFEE"))sprintf (methods_4_tcoffee, "%s/", getenv("METHODS_4_TCOFFEE"));
-      else sprintf ( methods_4_tcoffee, "%s/methods/", get_dir_4_tcoffee());
+      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))methods_4_tcoffee=csprintf (methods_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
+      else if ( getenv ("METHODS_4_TCOFFEE"))methods_4_tcoffee=csprintf (methods_4_tcoffee, "%s/", getenv("METHODS_4_TCOFFEE"));
+      else methods_4_tcoffee=csprintf ( methods_4_tcoffee, "%s/methods/", get_dir_4_tcoffee());
       my_mkdir (methods_4_tcoffee);
     }
   return methods_4_tcoffee;
@@ -5546,21 +5547,21 @@ char *get_methods_4_tcoffee ()
 
 char *get_plugins_4_tcoffee ()
 {
-  static char plugins_4_tcoffee [1000];
+  static char *plugins_4_tcoffee;
 
 
   if (getenv ("LOCAL_PLUGINS_4_TCOFFEE"))
     {
-      sprintf (plugins_4_tcoffee, "%s", getenv ("LOCAL_PLUGINS_4_TCOFFEE"));
+      plugins_4_tcoffee=csprintf (plugins_4_tcoffee, "%s", getenv ("LOCAL_PLUGINS_4_TCOFFEE"));
       unsetenv ("LOCAL_PLUGINS_4_TCOFFEE");
     }
-  else if ( plugins_4_tcoffee[0])return plugins_4_tcoffee;
+  else if ( plugins_4_tcoffee && plugins_4_tcoffee[0])return plugins_4_tcoffee;
   else
     {
       
-      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))sprintf (plugins_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
-      else if (isdir4path (getenv("PLUGINS_4_TCOFFEE")))sprintf (plugins_4_tcoffee, "%s/", getenv("PLUGINS_4_TCOFFEE"));
-      else sprintf (plugins_4_tcoffee, "%s/plugins/%s/", get_dir_4_tcoffee(), get_os());
+      if (getenv ("UNIQUE_DIR_4_TCOFFEE"))plugins_4_tcoffee=csprintf (plugins_4_tcoffee, "%s/", getenv("UNIQUE_DIR_4_TCOFFEE"));
+      else if (isdir4path (getenv("PLUGINS_4_TCOFFEE")))plugins_4_tcoffee=csprintf (plugins_4_tcoffee, "%s/", getenv("PLUGINS_4_TCOFFEE"));
+      else plugins_4_tcoffee=csprintf (plugins_4_tcoffee, "%s/plugins/%s/", get_dir_4_tcoffee(), get_os());
       my_mkdir(plugins_4_tcoffee);
     }
   return plugins_4_tcoffee;
@@ -7307,8 +7308,8 @@ FILE * vfopen  ( char *name_in, char *mode)
 	else return vfopen (tmpf, mode);
       }
 
-    sprintf ( name, "%s", name_in);
-    tild_substitute (name, "~", get_home_4_tcoffee());
+    name=csprintf ( name, "%s", name_in);
+    name=tild_substitute (name, "~", get_home_4_tcoffee());
 
     get_new_name=tolerate_mistake=0;
     if ( mode[0]=='g'){get_new_name=1; mode++;}
@@ -7337,7 +7338,7 @@ FILE * vfopen  ( char *name_in, char *mode)
     		{
 		if ( strcmp (mode, "r")==0 && cache_used==0)
 		  {
-		    sprintf ( name2, "%s%s",get_cache_dir(), name);
+		    name2=csprintf ( name2, "%s%s",get_cache_dir(), name);
 		    return vfopen ( name2, "cr");
 		  }
     		else if ( strcmp (mode, "r")==0 && cache_used==1)return NULL;
@@ -7353,7 +7354,7 @@ FILE * vfopen  ( char *name_in, char *mode)
 		  }
     		else if ( strcmp (mode, "a")==0 && cache_used==0)
 		  {
-		    sprintf ( name2, "%s%s",get_cache_dir(), name);
+		    name2=csprintf ( name2, "%s%s",get_cache_dir(), name);
 		    return vfopen ( name, "ca");
 		  }
 		else if ( strcmp (mode, "a")==0 && cache_used==1)
@@ -8027,7 +8028,7 @@ int get_cl_param (int argc, char **argv, FILE **fp,const char para_name_in[], in
 		    {
 		      if ( strm3(type, "S", "R_F", "W_F"))
 			  {
-			  sprintf ( string_val[n_para],"%s", argv[a]);
+			  string_val[n_para]=csprintf ( string_val[n_para],"%s", argv[a]);
 			  }
 		       else if (strm (type, "D"))
 		          {
@@ -8681,7 +8682,7 @@ FILE * display_output_filename ( FILE *io, char *type, char *format, char *name,
       buf[nbuf]=declare_char (3, 1000);
       sprintf ( buf[nbuf][0], "%s", type);
       sprintf ( buf[nbuf][1], "%s", format);
-      sprintf ( buf[nbuf][2], "%s", name);
+      buf[nbuf][2]=csprintf ( buf[nbuf][2], "%s", name);
       nbuf++;
       return io;
     }
@@ -8977,8 +8978,8 @@ char* check_file_exists ( char *fname_in)
 	if (!fname1){fname1=(char*)vcalloc (1000, sizeof (char));}
 	if (!fname2){fname2=(char*)vcalloc (1000, sizeof (char));}
 
-	sprintf ( fname1, "%s", fname_in);tild_substitute (fname1, "~", get_home_4_tcoffee());
-	sprintf ( fname2, "%s%s", get_cache_dir(),fname1);
+	fname1=csprintf ( fname1, "%s", fname_in);fname1=tild_substitute (fname1, "~", get_home_4_tcoffee());
+	fname2=csprintf ( fname2, "%s%s", get_cache_dir(),fname1);
 
 	if ( filename_is_special (fname1))return fname1;
 	if ( strm5 (fname1, "no", "NO", "No", "NO_FILE","no_file"))return NULL/*fname1*/;
@@ -10021,7 +10022,7 @@ char ** standard_initialisation  (char **in_argv, int *in_argc)
 
   char *s;
   static int done;
-  char buf[1000];
+  char *buf=NULL;
   char **out_argv;
   int a, stdi,c;
 
@@ -10074,8 +10075,9 @@ char ** standard_initialisation  (char **in_argv, int *in_argc)
     {
       //1-set the environment variables;
       file_putenv ("/usr/local/t_coffee/.t_coffee_env");//make sure child processes do not update env
-      sprintf (buf, "%s/.t_coffee/.t_coffee_env", getenv ("HOME"));
+      buf=csprintf (buf, "%s/.t_coffee/.t_coffee_env", getenv ("HOME"));
       file_putenv (buf);
+      vfree (buf);
       file_putenv ("./.t_coffee_env");
       if (getenv ("ENV_4_TCOFFEE"))file_putenv (getenv ("ENV_4_TCOFFEE"));
     }

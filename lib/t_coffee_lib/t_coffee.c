@@ -4335,7 +4335,7 @@ get_cl_param(\
 	       
 	       if ( infile[0] && !do_evaluate)
 		   {
-		   sprintf ( list_file[n_list++], "%s",infile);
+		   list_file[n_list]=csprintf ( list_file[n_list], "%s",infile);n_list++;
 		   
 		   }
 	      
@@ -4354,9 +4354,9 @@ get_cl_param(\
 		       }
 		     else if ( infile[0]=='A' ||infile[0]=='S')
 		       {
-			 sprintf ( list_file[n_list++], "S%s",infile+1);
+			 list_file[n_list]=csprintf ( list_file[n_list], "S%s",infile+1);n_list++;
 		       }
-		     else sprintf ( list_file[n_list++], "S%s",infile);
+		     else {list_file[n_list]=csprintf ( list_file[n_list], "S%s",infile);n_list++;}
 		   }
 	       
 	       /**
@@ -4377,18 +4377,18 @@ get_cl_param(\
 	       if (!infile[0]&& (do_evaluate || do_convert))
 		 {
 
-		   if ( do_evaluate || do_convert)sprintf ( infile, "%s",seq_list[0]);
+		   if ( do_evaluate || do_convert)infile=csprintf ( infile, "%s",seq_list[0]);
 		 }
 	       
 	       /*EXPAND -in*/
 	       /*Introduce the sequences from the -profile flag*/
 	       if ( profile1 && profile1[0])
 		 {
-		   sprintf ( list_file[n_list++], "R%s",profile1);
+		   list_file[n_list]=csprintf ( list_file[n_list], "R%s",profile1);n_list++;
 		 }
 	       if ( profile2 && profile2[0])
 		 {
-		   sprintf ( list_file[n_list++], "R%s",profile2);
+		   list_file[n_list]=csprintf ( list_file[n_list], "R%s",profile2);n_list++;
 		 }
 
 	       for ( a=0; a< n_profile_list; a++)
@@ -4404,14 +4404,14 @@ get_cl_param(\
 			   cname=vtmpnam (NULL);
 			   output_fasta_aln (cname, P);
 			   P=P->A;
-			   sprintf ( list_file[n_list++], "R%s",cname);
+			   list_file[n_list]=csprintf ( list_file[n_list], "R%s",cname);n_list++;
 			 }
 		       free_aln (P);
 		     }
 
 		   else
 		     {
-		       sprintf ( list_file[n_list++], "R%s",profile_list[a]);
+		       list_file[n_list]=csprintf ( list_file[n_list], "R%s",profile_list[a]);n_list++;
 		     }
 		 }
 	      
@@ -4422,9 +4422,9 @@ get_cl_param(\
 		   //
 		   
 		   if (check_file_exists(seq_list[a]))
-		     sprintf (list_file[n_list++], "S%s",seq_list[a]);
+		     {list_file[n_list]=csprintf (list_file[n_list], "S%s",seq_list[a]);n_list++;}
 		   else if ( check_file_exists (seq_list[a]+1) && seq_list[a][0]=='S')
-		     sprintf (list_file[n_list++], "%s",seq_list[a]);
+		     {list_file[n_list]=csprintf (list_file[n_list], "%s",seq_list[a]);n_list++;}
 		   else printf_exit ( EXIT_FAILURE,stderr, "\nERROR: %s does not exist [FATAL]",seq_list[a]);
 
 		 }
@@ -4433,18 +4433,18 @@ get_cl_param(\
 	       //Important: Must be introduced AFTER the profiles
 	       for (a=0; a<n_aln_file_list; a++)
 		 {
-		   sprintf (list_file[n_list++], "A%s",aln_file_list[a]);
+		   list_file[n_list]=csprintf (list_file[n_list], "A%s",aln_file_list[a]);n_list++;
 
 		 }
 	       /*introduce the alignments from the -method flag*/
 	       for (a=0; a<n_method_list; a++)
 		 {
-		   sprintf (list_file[n_list++], "M%s",method_list[a]);
+		   list_file[n_list]=csprintf (list_file[n_list], "M%s",method_list[a]);n_list++;
 		 }
 	       /*introduce the alignments from the -library flag*/
 	       for (a=0; a<n_lib_file_list; a++)
 		 {
-		   sprintf (list_file[n_list++], "L%s",lib_file_list[a]);
+		   list_file[n_list]=csprintf (list_file[n_list], "L%s",lib_file_list[a]);n_list++;
 		 }
 	       /*introduce sequences from the exon_boundaries flag flag*/
 	       if ( exon_boundaries && exon_boundaries[0] && check_file_exists (exon_boundaries))
@@ -4457,7 +4457,7 @@ get_cl_param(\
 		   ExS=main_read_seq (exon_boundaries);
 		   ExS=seq2clean_seq (ExS, "BOJboj");
 		   main_output_fasta_seq (tmpf=vtmpnam (NULL),ExA=seq2aln (ExS,NULL,RM_GAP), NO_HEADER);
-		   sprintf (list_file[n_list++], "S%s",tmpf);
+		   list_file[n_list]=csprintf (list_file[n_list], "S%s",tmpf);n_list++;
 		   free_sequence (ExS, ExS->nseq);
 		   free_aln (ExA);
 		 }
@@ -4475,7 +4475,7 @@ get_cl_param(\
 			 if ( a+2< n_pdb && is_number (pdb_list[a+2]))pdb_end=atoi (pdb_list[a+2]);
 
 			 pdb_name=get_pdb_struc ( pdb_list[a],pdb_start, pdb_end);
-			 if (pdb_name){sprintf (list_file[n_list++], "P%s", pdb_name);}
+			 if (pdb_name){list_file[n_list]=csprintf (list_file[n_list], "P%s", pdb_name);n_list++;}
 			 /*Warning: do not free pdb_name: it is statically allocated by get_pdb_struc*/
 			 }
 		     }
@@ -4733,14 +4733,14 @@ get_cl_param(\
 		  for (a=0; a< n_out_aln_format; a++)
 		    {
 		      
-		      sprintf ( tot_out_aln[a]   ,"%s%s.%s"      ,F->path,F->name,out_aln_format[a]);
+		      tot_out_aln[a]=csprintf ( tot_out_aln[a]   ,"%s%s.%s"      ,F->path,F->name,out_aln_format[a]);
 		    }
 		  }
 	       else
 	          {
-		    sprintf ( tot_out_aln[0], "%s", out_aln);
+		    tot_out_aln[0]=csprintf ( tot_out_aln[0], "%s", out_aln);
 		    for (a=1; a< n_out_aln_format; a++)
-		      sprintf ( tot_out_aln[a]   ,"%s%s.%s", F->path  ,out_aln, out_aln_format[a]);
+		      tot_out_aln[a]=csprintf ( tot_out_aln[a]   ,"%s%s.%s", F->path  ,out_aln, out_aln_format[a]);
 		  }
 
 	       
@@ -4966,7 +4966,7 @@ get_cl_param(\
 		   if (seq2n_X_template ( S, "_*_"))
 		     {
 
-		       sprintf (S->template_file, "%s",seq2template_file (S, NULL));
+		       S->template_file=csprintf (S->template_file, "%s",seq2template_file (S, NULL));
 		     }
 		 }
 	       else
@@ -4979,7 +4979,7 @@ get_cl_param(\
 		   if (ptf)
 		     {
 		       int j;
-		       sprintf ( S->template_file   ,"%s%s.template_file",F->path     , F->name);
+		       S->template_file=csprintf ( S->template_file   ,"%s%s.template_file",F->path     , F->name);
 		       seq2template_file (S,S->template_file);
 		       display_output_filename ( stdout, "Template_List","fasta_seq", S->template_file, STORE);
 		     }
